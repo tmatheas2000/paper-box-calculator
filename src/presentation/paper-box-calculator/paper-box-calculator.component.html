@@ -1,0 +1,486 @@
+<main class="shell">
+  <header class="shell__header">
+    <div class="shell__header-inner">
+      <div class="shell__brand">
+        <img
+          class="shell__logo"
+          src="/logo-header.png"
+          width="40"
+          height="40"
+          alt=""
+          decoding="async"
+        />
+        <div>
+          <h1 id="calculator-title">Corrugated Box Rate Calculator</h1>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="theme-toggle"
+        (click)="onToggleTheme()"
+        [attr.aria-label]="themeService.toggleLabel()"
+        [attr.aria-pressed]="themeService.isDark()"
+        title="{{ themeService.toggleLabel() }}"
+      >
+        @if (themeService.isDark()) {
+          <svg class="theme-toggle__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+            <path
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              fill="none"
+              d="M12 2.5v2.25M12 19.25V21.5M4.22 4.22l1.59 1.59M18.19 18.19l1.59 1.59M2.5 12h2.25M19.25 12H21.5M4.22 19.78l1.59-1.59M18.19 5.81l1.59-1.59"
+            />
+          </svg>
+          <span class="theme-toggle__text">Light</span>
+        } @else {
+          <svg
+            class="theme-toggle__icon theme-toggle__icon--moon"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              fill="currentColor"
+              stroke="currentColor"
+              stroke-width="0.75"
+              stroke-linejoin="round"
+              d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+            />
+          </svg>
+          <span class="theme-toggle__text">Dark</span>
+        }
+      </button>
+    </div>
+  </header>
+
+  <div class="shell__workspace">
+    <section class="panel panel--form" aria-labelledby="calculator-title">
+      <div class="panel__head">
+        <h2 class="panel__title">Box specifications</h2>
+        <p class="panel__hint">Enter dimensions and material details, then calculate.</p>
+      </div>
+
+      <form
+        class="form"
+        [formGroup]="form"
+        (ngSubmit)="onCalculate()"
+        novalidate
+        aria-describedby="calculator-subtitle"
+      >
+        @if (formErrorSummary().length > 0) {
+          <div class="form-errors" role="alert" aria-live="assertive">
+            <p class="form-errors__title">Fix the following before calculating:</p>
+            <ul>
+              @for (message of formErrorSummary(); track message) {
+                <li>{{ message }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        <fieldset class="form__group">
+          <legend>Dimensions (inches)</legend>
+          <div class="form__grid form__grid--dims">
+            <div class="field">
+              <label [for]="controlId('lengthInches')">Length</label>
+              <input
+                [id]="controlId('lengthInches')"
+                type="number"
+                inputmode="decimal"
+                formControlName="lengthInches"
+                [attr.min]="0.1"
+                [attr.max]="500"
+                step="0.1"
+                placeholder="30"
+                [attr.aria-invalid]="isFieldInvalid('lengthInches')"
+                [attr.aria-describedby]="
+                  isFieldInvalid('lengthInches') ? errorId('lengthInches') : null
+                "
+                (input)="onFieldInput()"
+              />
+              @if (fieldError('lengthInches'); as errorMessage) {
+                <p [id]="errorId('lengthInches')" class="field-error" role="alert">
+                  {{ errorMessage }}
+                </p>
+              }
+            </div>
+
+            <div class="field">
+              <label [for]="controlId('breadthInches')">Breadth</label>
+              <input
+                [id]="controlId('breadthInches')"
+                type="number"
+                inputmode="decimal"
+                formControlName="breadthInches"
+                [attr.min]="0.1"
+                [attr.max]="500"
+                step="0.1"
+                placeholder="20"
+                [attr.aria-invalid]="isFieldInvalid('breadthInches')"
+                [attr.aria-describedby]="
+                  isFieldInvalid('breadthInches') ? errorId('breadthInches') : null
+                "
+                (input)="onFieldInput()"
+              />
+              @if (fieldError('breadthInches'); as errorMessage) {
+                <p [id]="errorId('breadthInches')" class="field-error" role="alert">
+                  {{ errorMessage }}
+                </p>
+              }
+            </div>
+
+            <div class="field">
+              <label [for]="controlId('heightInches')">Height</label>
+              <input
+                [id]="controlId('heightInches')"
+                type="number"
+                inputmode="decimal"
+                formControlName="heightInches"
+                [attr.min]="0.1"
+                [attr.max]="500"
+                step="0.1"
+                placeholder="10"
+                [attr.aria-invalid]="isFieldInvalid('heightInches')"
+                [attr.aria-describedby]="
+                  isFieldInvalid('heightInches') ? errorId('heightInches') : null
+                "
+                (input)="onFieldInput()"
+              />
+              @if (fieldError('heightInches'); as errorMessage) {
+                <p [id]="errorId('heightInches')" class="field-error" role="alert">
+                  {{ errorMessage }}
+                </p>
+              }
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form__group">
+          <legend>Material</legend>
+          <div class="form__grid form__grid--material">
+            <div class="field">
+              <label [for]="controlId('ply')">Ply</label>
+              <select
+                [id]="controlId('ply')"
+                formControlName="ply"
+                [attr.aria-invalid]="isFieldInvalid('ply')"
+                [attr.aria-describedby]="isFieldInvalid('ply') ? errorId('ply') : null"
+                (change)="onFieldInput()"
+              >
+                <option value="">Select ply</option>
+                @for (option of plyOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+              @if (fieldError('ply'); as errorMessage) {
+                <p [id]="errorId('ply')" class="field-error" role="alert">{{ errorMessage }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label [for]="controlId('gsm')">GSM</label>
+              <select
+                [id]="controlId('gsm')"
+                formControlName="gsm"
+                [attr.aria-invalid]="isFieldInvalid('gsm')"
+                [attr.aria-describedby]="isFieldInvalid('gsm') ? errorId('gsm') : null"
+                (change)="onFieldInput()"
+              >
+                <option value="">Select GSM</option>
+                @for (option of gsmOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+              @if (fieldError('gsm'); as errorMessage) {
+                <p [id]="errorId('gsm')" class="field-error" role="alert">{{ errorMessage }}</p>
+              }
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form__group">
+          <legend>Order</legend>
+          <div class="form__grid form__grid--order">
+            <div class="field">
+              <label [for]="controlId('quantity')">Quantity</label>
+              <input
+                [id]="controlId('quantity')"
+                type="number"
+                inputmode="numeric"
+                formControlName="quantity"
+                [attr.min]="1"
+                [attr.max]="1000000"
+                step="1"
+                placeholder="500"
+                [attr.aria-invalid]="isFieldInvalid('quantity')"
+                [attr.aria-describedby]="
+                  isFieldInvalid('quantity') ? errorId('quantity') : null
+                "
+                (input)="onFieldInput()"
+              />
+              @if (fieldError('quantity'); as errorMessage) {
+                <p [id]="errorId('quantity')" class="field-error" role="alert">{{ errorMessage }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label [for]="controlId('manufacturingCost')">Manufacturing cost</label>
+              <input
+                [id]="controlId('manufacturingCost')"
+                type="number"
+                inputmode="decimal"
+                formControlName="manufacturingCost"
+                [attr.min]="0"
+                [attr.max]="10000"
+                step="0.01"
+                placeholder="54"
+                [attr.aria-invalid]="isFieldInvalid('manufacturingCost')"
+                [attr.aria-describedby]="
+                  isFieldInvalid('manufacturingCost') ? errorId('manufacturingCost') : null
+                "
+                (input)="onFieldInput()"
+              />
+              @if (fieldError('manufacturingCost'); as errorMessage) {
+                <p [id]="errorId('manufacturingCost')" class="field-error" role="alert">
+                  {{ errorMessage }}
+                </p>
+              }
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="form__actions">
+          <button type="submit" class="btn btn--primary">
+            <span class="btn__label">Calculate</span>
+          </button>
+          <button type="button" class="btn btn--ghost" (click)="onClear()">Clear all</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel panel--dashboard" aria-label="Live insights and results">
+      <section class="dashboard-block" aria-label="Live metrics">
+        <div class="dashboard-block__head">
+          <h2 class="dashboard-block__title">Live metrics</h2>
+          <span class="dashboard-block__badge" aria-live="polite">Updates as you type</span>
+        </div>
+
+        <div class="metric-grid">
+          <article
+            class="metric-card"
+            [class.metric-card--active]="boxTypeLabel() !== null"
+            [class.metric-card--double]="jointMultiplier() === 2"
+          >
+            <p class="metric-card__label">Box type</p>
+            <p class="metric-card__value">
+              @if (boxTypeLabel(); as label) {
+                {{ label }}
+                <span class="metric-card__meta">× {{ jointMultiplier() }}</span>
+              } @else {
+                <span class="metric-card__placeholder">Awaiting L × B</span>
+              }
+            </p>
+          </article>
+
+          <article class="metric-card" [class.metric-card--active]="reelSizeLive() !== null">
+            <p class="metric-card__label">Reel size</p>
+            <p class="metric-card__value">
+              @if (reelSizeLive() !== null) {
+                {{ reelSizeLive() }}<span class="metric-card__unit">"</span>
+              } @else {
+                <span class="metric-card__placeholder">B + H + 1</span>
+              }
+            </p>
+          </article>
+
+          <article class="metric-card" [class.metric-card--active]="cuttingSizeLive() !== null">
+            <p class="metric-card__label">Cutting size</p>
+            <p class="metric-card__value">
+              @if (cuttingSizeLive() !== null) {
+                {{ cuttingSizeLive() }}<span class="metric-card__unit">"</span>
+              } @else {
+                <span class="metric-card__placeholder">L + B + 2.5</span>
+              }
+            </p>
+          </article>
+
+          <article class="metric-card" [class.metric-card--active]="totalGsmLive() !== null">
+            <p class="metric-card__label">Total GSM</p>
+            <p class="metric-card__value">
+              @if (totalGsmLive() !== null) {
+                {{ totalGsmLive() }}
+              } @else {
+                <span class="metric-card__placeholder">Ply × GSM</span>
+              }
+            </p>
+          </article>
+
+          <article class="metric-card" [class.metric-card--active]="plyCompositionLive() !== null">
+            <p class="metric-card__label">Liners / box</p>
+            <p class="metric-card__value">
+              @if (plyCompositionLive(); as composition) {
+                {{ composition.liners }}
+              } @else {
+                <span class="metric-card__placeholder">—</span>
+              }
+            </p>
+          </article>
+
+          <article class="metric-card" [class.metric-card--active]="plyCompositionLive() !== null">
+            <p class="metric-card__label">Sheets / box</p>
+            <p class="metric-card__value">
+              @if (plyCompositionLive(); as composition) {
+                {{ composition.sheets }}
+              } @else {
+                <span class="metric-card__placeholder">—</span>
+              }
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="dashboard-block" aria-label="Order totals preview">
+        <h2 class="dashboard-block__title">Order totals</h2>
+        <div class="totals-grid">
+          <article
+            class="total-card"
+            [class.total-card--active]="quantityBreakdownLive() !== null"
+          >
+            <p class="total-card__label">Total liners</p>
+            <p class="total-card__value">
+              @if (quantityBreakdownLive(); as breakdown) {
+                {{ breakdown.totalLiners }}
+              } @else {
+                <span class="total-card__placeholder">Qty × liners</span>
+              }
+            </p>
+            @if (quantityBreakdownLive(); as breakdown) {
+              <p class="total-card__hint">{{ breakdown.linersPerBox }} × {{ breakdown.quantity }}</p>
+            }
+          </article>
+
+          <article
+            class="total-card"
+            [class.total-card--active]="quantityBreakdownLive() !== null"
+          >
+            <p class="total-card__label">Total sheets</p>
+            <p class="total-card__value">
+              @if (quantityBreakdownLive(); as breakdown) {
+                {{ breakdown.totalSheets }}
+              } @else {
+                <span class="total-card__placeholder">Qty × sheets</span>
+              }
+            </p>
+            @if (quantityBreakdownLive(); as breakdown) {
+              <p class="total-card__hint">{{ breakdown.sheetsPerBox }} × {{ breakdown.quantity }}</p>
+            }
+          </article>
+        </div>
+      </section>
+
+      <section
+        class="dashboard-block dashboard-block--results"
+        [class.dashboard-block--has-results]="calculationResult() !== null"
+        aria-labelledby="results-heading"
+      >
+        @if (calculationResult(); as result) {
+          <div
+            #resultsRegion
+            class="results"
+            tabindex="-1"
+            aria-live="polite"
+          >
+            <div class="dashboard-block__head dashboard-block__head--results">
+              <h2 id="results-heading">Calculation results</h2>
+              <div class="export-actions">
+                <button
+                  type="button"
+                  class="btn btn--export"
+                  (click)="onDownloadPdf()"
+                  [disabled]="!reportSnapshot()"
+                >
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--export"
+                  (click)="onDownloadCsv()"
+                  [disabled]="!reportSnapshot()"
+                >
+                  Download CSV
+                </button>
+              </div>
+            </div>
+
+            <dl class="results-specs">
+              <div class="results-spec">
+                <dt>Reel size</dt>
+                <dd>{{ result.reelSizeInches }}"</dd>
+              </div>
+              <div class="results-spec">
+                <dt>Cutting size</dt>
+                <dd>{{ result.cuttingSizeInches }}"</dd>
+              </div>
+              <div class="results-spec">
+                <dt>Total GSM</dt>
+                <dd>{{ result.totalGsm }}</dd>
+              </div>
+              <div class="results-spec">
+                <dt>Total liners</dt>
+                <dd>{{ result.totalLiners }}</dd>
+              </div>
+              <div class="results-spec">
+                <dt>Total sheets</dt>
+                <dd>{{ result.totalSheets }}</dd>
+              </div>
+              <div class="results-spec">
+                <dt>Box type</dt>
+                <dd>{{ result.boxTypeLabel }}</dd>
+              </div>
+            </dl>
+
+            <div class="results-highlights">
+              <article class="highlight highlight--weight" aria-labelledby="single-weight-label">
+                <h3 id="single-weight-label">Single box weight</h3>
+                <p class="highlight__formula">{{ result.weightSingleBoxFormula }}</p>
+                <p class="highlight__value">
+                  {{ result.weightSingleBoxKg }}<span class="highlight__unit">kg</span>
+                </p>
+              </article>
+
+              <article class="highlight highlight--reel" aria-labelledby="reel-weight-label">
+                <h3 id="reel-weight-label">Reel weight required</h3>
+                <p class="highlight__formula">{{ result.weightReelFormula }}</p>
+                <p class="highlight__value">
+                  {{ result.weightReelKg }}<span class="highlight__unit">kg</span>
+                </p>
+              </article>
+
+              <article class="highlight highlight--formula" aria-labelledby="formula-result-label">
+                <h3 id="formula-result-label">Formula result</h3>
+                <p class="highlight__value highlight__value--solo">{{ result.formulaResult }}</p>
+              </article>
+            </div>
+          </div>
+        } @else {
+          <div class="results-empty">
+            <div class="results-empty__icon" aria-hidden="true"></div>
+            <h2 id="results-heading">Ready to calculate</h2>
+            <p>
+              Fill in all fields on the left, then press <strong>Calculate</strong> to see
+              weights, reel requirements, and formula output here.
+            </p>
+            @if (livePreview(); as preview) {
+              <p class="results-empty__ready" role="status">
+                All inputs look complete — you can calculate now.
+              </p>
+            }
+          </div>
+        }
+      </section>
+    </aside>
+  </div>
+</main>

@@ -1,0 +1,48 @@
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-family: var(--font-sans);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.update-banner p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.update-banner__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.update-banner__btn {
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 6px;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.update-banner__btn--primary {
+  background: #ffffff;
+  color: var(--accent);
+  border-color: #ffffff;
+}
+
+.update-banner__btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}

@@ -1,0 +1,48 @@
+{
+  "name": "paper-box-calculator",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "build:pwa": "ng build --configuration production",
+    "serve:pwa": "npx http-server dist/paper-box-calculator/browser -p 8080 -c-1",
+    "icons:generate": "cp src/assets/icons/logo.png public/logo.png && mkdir -p public/icons && for s in 72 96 128 144 152 192 384 512; do sips -z $s $s public/logo.png --out public/icons/icon-${s}x${s}.png; done && sips -z 32 32 public/logo.png --out public/favicon-32x32.png && sips -z 16 16 public/logo.png --out public/favicon-16x16.png && sips -z 80 80 public/logo.png --out public/logo-header.png",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "packageManager": "npm@11.8.0",
+  "dependencies": {
+    "@angular/common": "^21.1.0",
+    "@angular/compiler": "^21.1.0",
+    "@angular/core": "^21.1.0",
+    "@angular/forms": "^21.1.0",
+    "@angular/platform-browser": "^21.1.0",
+    "@angular/router": "^21.1.0",
+    "@angular/service-worker": "^21.1.0",
+    "jspdf": "^4.2.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.1.4",
+    "@angular/cli": "^21.1.4",
+    "@angular/compiler-cli": "^21.1.0",
+    "jsdom": "^27.1.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  }
+}
