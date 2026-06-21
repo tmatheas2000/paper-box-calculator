@@ -5,10 +5,11 @@ import {
   buildInputRows,
   buildReportSnapshot,
 } from './paper-box-report.builder';
-import { PaperBoxCalculationInput, PaperBoxCalculationResult } from '../../domain/paper-box/paper-box.types';
+import { PaperBoxCalculationRequest, PaperBoxCalculationResult } from '../../domain/paper-box/paper-box.types';
 
 describe('paper-box-report.builder', () => {
-  const input: PaperBoxCalculationInput = {
+  const input: PaperBoxCalculationRequest = {
+    mode: 'master',
     lengthInches: 30,
     breadthInches: 20,
     heightInches: 10,
@@ -19,6 +20,7 @@ describe('paper-box-report.builder', () => {
   };
 
   const result: PaperBoxCalculationResult = {
+    mode: 'master',
     reelSizeInches: 31,
     cuttingSizeInches: 52.5,
     totalGsm: 350,
@@ -38,7 +40,7 @@ describe('paper-box-report.builder', () => {
     const snapshot = buildReportSnapshot(input, result);
     const rows = buildInputRows(snapshot);
 
-    expect(rows[0]?.value).toBe('30"');
+    expect(rows.find((row) => row.label === 'Length')?.value).toBe('30"');
     expect(rows.find((row) => row.label === 'Ply')?.value).toBe('3 ply');
   });
 

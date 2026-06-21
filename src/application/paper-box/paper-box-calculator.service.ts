@@ -12,13 +12,16 @@ import {
   PLY_VALUES,
 } from '../../domain/paper-box/paper-box.constants';
 import {
-  calculatePaperBox,
+  calculatePaperBoxByMode,
+  isCalculatorMode,
   isGsmValue,
   isPlyValue,
+  isTopBottomStyle,
 } from '../../domain/paper-box/paper-box-calculator';
 import {
+  CalculatorMode,
   GsmValue,
-  PaperBoxCalculationInput,
+  PaperBoxCalculationRequest,
   PaperBoxCalculationResult,
   PlyValue,
 } from '../../domain/paper-box/paper-box.types';
@@ -27,7 +30,11 @@ export type PaperBoxFieldName =
   | 'lengthInches'
   | 'breadthInches'
   | 'heightInches'
+  | 'mode'
+  | 'style'
   | 'ply'
+  | 'topPly'
+  | 'bottomPly'
   | 'gsm'
   | 'quantity'
   | 'manufacturingCost';
@@ -51,7 +58,7 @@ export type PaperBoxCalculationResponse = PaperBoxCalculationOutcome | PaperBoxC
 
 @Injectable({ providedIn: 'root' })
 export class PaperBoxCalculatorService {
-  calculate(input: PaperBoxCalculationInput): PaperBoxCalculationResponse {
+  calculate(input: PaperBoxCalculationRequest): PaperBoxCalculationResponse {
     const errors = this.validate(input);
 
     if (errors.length > 0) {
@@ -60,7 +67,7 @@ export class PaperBoxCalculatorService {
 
     return {
       success: true,
-      result: calculatePaperBox(input),
+      result: calculatePaperBoxByMode(input),
     };
   }
 
@@ -68,13 +75,24 @@ export class PaperBoxCalculatorService {
     return DEFAULT_MANUFACTURING_COST;
   }
 
-  private validate(input: PaperBoxCalculationInput): PaperBoxValidationError[] {
+  private validate(input: PaperBoxCalculationRequest): PaperBoxValidationError[] {
     const errors: PaperBoxValidationError[] = [];
+    this.validateMode(input.mode, errors);
 
     this.validateDimension(input.lengthInches, 'lengthInches', 'Length', errors);
     this.validateDimension(input.breadthInches, 'breadthInches', 'Breadth', errors);
     this.validateDimension(input.heightInches, 'heightInches', 'Height', errors);
-    this.validatePly(input.ply, errors);
+
+    if (input.mode === 'master') {
+      this.validatePly(input.ply, 'ply', 'Ply', errors);
+    }
+
+    if (input.mode === 'topBottom') {
+      this.validateStyle(input.style, errors);
+      this.validatePly(input.topPly, 'topPly', 'Top ply', errors);
+      this.validatePly(input.bottomPly, 'bottomPly', 'Bottom ply', errors);
+    }
+
     this.validateGsm(input.gsm, errors);
     this.validateQuantity(input.quantity, errors);
     this.validateManufacturingCost(input.manufacturingCost, errors);
@@ -101,9 +119,26 @@ export class PaperBoxCalculatorService {
     }
   }
 
-  private validatePly(ply: PlyValue, errors: PaperBoxValidationError[]): void {
+  private validateMode(mode: CalculatorMode, errors: PaperBoxValidationError[]): void {
+    if (!isCalculatorMode(mode)) {
+      errors.push({ field: 'mode', message: 'Select a valid calculator mode.' });
+    }
+  }
+
+  private validateStyle(style: string, errors: PaperBoxValidationError[]): void {
+    if (!isTopBottomStyle(style)) {
+      errors.push({ field: 'style', message: 'Select a valid box style (printed or plain).' });
+    }
+  }
+
+  private validatePly(
+    ply: PlyValue,
+    field: 'ply' | 'topPly' | 'bottomPly',
+    label: string,
+    errors: PaperBoxValidationError[],
+  ): void {
     if (!isPlyValue(ply) || !PLY_VALUES.includes(ply)) {
-      errors.push({ field: 'ply', message: 'Select a valid ply (3, 5, or 7).' });
+      errors.push({ field, message: `${label} must be a valid value (3, 5, or 7).` });
     }
   }
 

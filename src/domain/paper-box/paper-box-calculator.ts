@@ -1,22 +1,29 @@
 import {
+  CALCULATOR_MODES,
   CUTTING_SIZE_OFFSET_INCHES,
   DOUBLE_JOINT_THRESHOLD_INCHES,
   FORMULA_DIVISOR,
   GSM_TABLE,
+  PRINTED_TOP_GSM_TABLE,
   PLY_INFO,
   REEL_SIZE_OFFSET_INCHES,
+  TOP_BOTTOM_STYLES,
   WEIGHT_DIVISOR_PRIMARY,
   WEIGHT_DIVISOR_SECONDARY,
 } from './paper-box.constants';
 import {
   BoxTypeLabel,
+  CalculatorMode,
   GsmValue,
   PaperBoxCalculationInput,
+  PaperBoxCalculationRequest,
   PaperBoxCalculationResult,
   PaperBoxDimensions,
   PaperBoxLivePreview,
   PlyComposition,
   PlyValue,
+  TopBottomPaperBoxCalculationInput,
+  TopBottomStyle,
 } from './paper-box.types';
 
 export function isPlyValue(value: string): value is PlyValue {
@@ -27,8 +34,28 @@ export function isGsmValue(value: string): value is GsmValue {
   return value === '100' || value === '120' || value === '150' || value === '180';
 }
 
+export function isCalculatorMode(value: string): value is CalculatorMode {
+  return CALCULATOR_MODES.includes(value as CalculatorMode);
+}
+
+export function isTopBottomStyle(value: string): value is TopBottomStyle {
+  return TOP_BOTTOM_STYLES.includes(value as TopBottomStyle);
+}
+
 export function resolveTotalGsm(ply: PlyValue, gsm: GsmValue): number {
   return GSM_TABLE[ply][gsm];
+}
+
+export function resolveTopBottomTopGsm(style: TopBottomStyle, topPly: PlyValue, gsm: GsmValue): number {
+  if (style === 'printed') {
+    return PRINTED_TOP_GSM_TABLE[topPly][gsm];
+  }
+
+  return GSM_TABLE[topPly][gsm];
+}
+
+export function resolveTopBottomBottomGsm(bottomPly: PlyValue, gsm: GsmValue): number {
+  return GSM_TABLE[bottomPly][gsm];
 }
 
 export function resolvePlyComposition(ply: PlyValue): PlyComposition {
@@ -57,6 +84,14 @@ export function computeReelSizeInches(breadthInches: number, heightInches: numbe
 
 export function computeCuttingSizeInches(lengthInches: number, breadthInches: number): number {
   return lengthInches + breadthInches + CUTTING_SIZE_OFFSET_INCHES;
+}
+
+export function computeTopBottomReelSizeInches(breadthInches: number, heightInches: number): number {
+  return breadthInches + 2 * heightInches + REEL_SIZE_OFFSET_INCHES;
+}
+
+export function computeTopBottomCuttingSizeInches(lengthInches: number, heightInches: number): number {
+  return lengthInches + 2 * heightInches + REEL_SIZE_OFFSET_INCHES;
 }
 
 export function buildLivePreview(
@@ -136,6 +171,7 @@ export function calculatePaperBox(input: PaperBoxCalculationInput): PaperBoxCalc
     manufacturingCost;
 
   return {
+    mode: 'master',
     reelSizeInches,
     cuttingSizeInches,
     totalGsm,
@@ -161,4 +197,56 @@ export function calculatePaperBox(input: PaperBoxCalculationInput): PaperBoxCalc
       quantity,
     ),
   };
+}
+
+export function calculateTopBottomPaperBox(
+  input: TopBottomPaperBoxCalculationInput,
+): PaperBoxCalculationResult {
+  const { lengthInches, breadthInches, heightInches, style, topPly, bottomPly, gsm, quantity, manufacturingCost } =
+    input;
+  const reelSizeInches = computeTopBottomReelSizeInches(breadthInches, heightInches);
+  const cuttingSizeInches = computeTopBottomCuttingSizeInches(lengthInches, heightInches);
+  const topGsm = resolveTopBottomTopGsm(style, topPly, gsm);
+  const bottomGsm = resolveTopBottomBottomGsm(bottomPly, gsm);
+
+  const topWeight = (reelSizeInches * cuttingSizeInches * topGsm) / FORMULA_DIVISOR / WEIGHT_DIVISOR_SECONDARY;
+  const bottomWeight = (reelSizeInches * cuttingSizeInches * bottomGsm) / FORMULA_DIVISOR / WEIGHT_DIVISOR_SECONDARY;
+  const weightSingleBox = topWeight + bottomWeight;
+  const weightReel = weightSingleBox * quantity;
+  const formulaResult = weightSingleBox * manufacturingCost;
+
+  const topComposition = resolvePlyComposition(topPly);
+  const bottomComposition = resolvePlyComposition(bottomPly);
+  const topSheetsPerBox = style === 'printed' ? 0 : 1;
+  const bottomSheetsPerBox = 1;
+  const totalLiners = (topComposition.liners + bottomComposition.liners) * quantity;
+  const totalSheets = (topSheetsPerBox + bottomSheetsPerBox) * quantity;
+
+  return {
+    mode: 'topBottom',
+    reelSizeInches,
+    cuttingSizeInches,
+    totalGsm: `${topGsm} + ${bottomGsm}`,
+    topGsm,
+    bottomGsm,
+    totalLiners,
+    totalSheets,
+    weightSingleBoxKg: formatWeight(weightSingleBox),
+    weightReelKg: formatWeight(weightReel),
+    formulaResult: formatFormulaResult(formulaResult),
+    isDoubleJoint: false,
+    quantity,
+    boxTypeLabel: 'Single Joint',
+    style,
+    weightSingleBoxFormula: `(${reelSizeInches} × ${cuttingSizeInches} × ${topGsm} / ${FORMULA_DIVISOR} / ${WEIGHT_DIVISOR_SECONDARY}) + (${reelSizeInches} × ${cuttingSizeInches} × ${bottomGsm} / ${FORMULA_DIVISOR} / ${WEIGHT_DIVISOR_SECONDARY})`,
+    weightReelFormula: `${formatWeight(weightSingleBox)} × ${quantity}`,
+  };
+}
+
+export function calculatePaperBoxByMode(input: PaperBoxCalculationRequest): PaperBoxCalculationResult {
+  if (input.mode === 'topBottom') {
+    return calculateTopBottomPaperBox(input);
+  }
+
+  return calculatePaperBox(input);
 }

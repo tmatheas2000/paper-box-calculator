@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 
 import { PaperBoxCalculatorService } from '../../application/paper-box/paper-box-calculator.service';
 import {
+  CALCULATOR_MODES,
   DEFAULT_MANUFACTURING_COST,
   GSM_VALUES,
   MAX_DIMENSION_INCHES,
@@ -22,25 +23,30 @@ import {
   MIN_MANUFACTURING_COST,
   MIN_QUANTITY,
   PLY_VALUES,
+  TOP_BOTTOM_STYLES,
 } from '../../domain/paper-box/paper-box.constants';
 import {
   buildLivePreview,
   resolveBoxTypeLabel,
+  resolveTopBottomBottomGsm,
+  resolveTopBottomTopGsm,
   resolveJointMultiplier,
   resolvePlyComposition,
   resolveTotalGsm,
 } from '../../domain/paper-box/paper-box-calculator';
 import {
+  CalculatorMode,
   GsmValue,
   PaperBoxCalculationResult,
   PlyValue,
+  TopBottomStyle,
 } from '../../domain/paper-box/paper-box.types';
 import { PaperBoxFieldName } from '../../application/paper-box/paper-box-calculator.service';
 import { buildReportSnapshot } from '../../application/paper-box/paper-box-report.builder';
 import { PaperBoxReportExportService } from '../../application/paper-box/paper-box-report-export.service';
 import { PaperBoxReportSnapshot } from '../../application/paper-box/paper-box-report.types';
 import { ThemeService } from '../../application/theme/theme.service';
-import { PaperBoxCalculationInput } from '../../domain/paper-box/paper-box.types';
+import { PaperBoxCalculationRequest } from '../../domain/paper-box/paper-box.types';
 
 interface SelectOption<T extends string> {
   value: T;
@@ -71,8 +77,17 @@ export class PaperBoxCalculatorComponent {
     value: gsm,
     label: `${gsm} GSM`,
   }));
+  protected readonly modeOptions: SelectOption<CalculatorMode>[] = CALCULATOR_MODES.map((mode) => ({
+    value: mode,
+    label: mode === 'master' ? 'Master Carton' : 'Top & Bottom',
+  }));
+  protected readonly styleOptions: SelectOption<TopBottomStyle>[] = TOP_BOTTOM_STYLES.map((style) => ({
+    value: style,
+    label: style === 'printed' ? 'Printed' : 'Plain',
+  }));
 
   protected readonly form = new FormGroup({
+    mode: new FormControl<CalculatorMode>('master', { nonNullable: true, validators: [Validators.required] }),
     lengthInches: new FormControl('', {
       nonNullable: true,
       validators: [
@@ -97,7 +112,10 @@ export class PaperBoxCalculatorComponent {
         Validators.max(MAX_DIMENSION_INCHES),
       ],
     }),
+    style: new FormControl<TopBottomStyle | ''>('', { nonNullable: true }),
     ply: new FormControl<PlyValue | ''>('', { nonNullable: true, validators: [Validators.required] }),
+    topPly: new FormControl<PlyValue | ''>('', { nonNullable: true }),
+    bottomPly: new FormControl<PlyValue | ''>('', { nonNullable: true }),
     gsm: new FormControl<GsmValue | ''>('', { nonNullable: true, validators: [Validators.required] }),
     quantity: new FormControl('', {
       nonNullable: true,
@@ -117,6 +135,10 @@ export class PaperBoxCalculatorComponent {
       ],
     }),
   });
+
+  constructor() {
+    this.syncModeValidators(this.form.controls.mode.value);
+  }
 
   private readonly formValues = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
@@ -138,6 +160,19 @@ export class PaperBoxCalculatorComponent {
   protected readonly selectedPly = computed(() => {
     const ply = this.formValues()?.ply;
     return ply === '3' || ply === '5' || ply === '7' ? ply : null;
+  });
+  protected readonly selectedTopPly = computed(() => {
+    const ply = this.formValues()?.topPly;
+    return ply === '3' || ply === '5' || ply === '7' ? ply : null;
+  });
+  protected readonly selectedBottomPly = computed(() => {
+    const ply = this.formValues()?.bottomPly;
+    return ply === '3' || ply === '5' || ply === '7' ? ply : null;
+  });
+  protected readonly selectedMode = computed(() => this.formValues()?.mode ?? 'master');
+  protected readonly selectedStyle = computed(() => {
+    const style = this.formValues()?.style;
+    return style === 'printed' || style === 'plain' ? style : null;
   });
 
   protected readonly selectedGsm = computed(() => {
@@ -169,36 +204,80 @@ export class PaperBoxCalculatorComponent {
     if (breadth === null || height === null) {
       return null;
     }
+    if (this.selectedMode() === 'topBottom') {
+      return breadth + 2 * height + 1;
+    }
     return breadth + height + 1;
   });
 
   protected readonly cuttingSizeLive = computed(() => {
     const length = this.lengthValue();
     const breadth = this.breadthValue();
+    const height = this.heightValue();
     if (length === null || breadth === null) {
       return null;
+    }
+    if (this.selectedMode() === 'topBottom') {
+      if (height === null) {
+        return null;
+      }
+      return length + 2 * height + 1;
     }
     return length + breadth + 2.5;
   });
 
   protected readonly totalGsmLive = computed(() => {
+    const mode = this.selectedMode();
+    const style = this.selectedStyle();
     const ply = this.selectedPly();
     const gsm = this.selectedGsm();
-    if (!ply || !gsm) {
+    if (!gsm) {
       return null;
     }
-    return resolveTotalGsm(ply, gsm);
+    if (mode === 'master') {
+      if (!ply) {
+        return null;
+      }
+      return resolveTotalGsm(ply, gsm);
+    }
+    const topPly = this.selectedTopPly();
+    const bottomPly = this.selectedBottomPly();
+    if (!style || !topPly || !bottomPly) {
+      return null;
+    }
+    return `${resolveTopBottomTopGsm(style, topPly, gsm)} + ${resolveTopBottomBottomGsm(bottomPly, gsm)}`;
   });
 
   protected readonly plyCompositionLive = computed(() => {
+    if (this.selectedMode() !== 'master') {
+      return null;
+    }
     const ply = this.selectedPly();
     return ply ? resolvePlyComposition(ply) : null;
   });
 
   protected readonly quantityBreakdownLive = computed(() => {
+    const mode = this.selectedMode();
     const ply = this.selectedPly();
     const quantity = this.quantityValue();
-    if (!ply || quantity === null) {
+    if (quantity === null) {
+      return null;
+    }
+    if (mode === 'topBottom') {
+      const topPly = this.selectedTopPly();
+      const bottomPly = this.selectedBottomPly();
+      const style = this.selectedStyle();
+      if (!topPly || !bottomPly || !style) {
+        return null;
+      }
+      const topComposition = resolvePlyComposition(topPly);
+      const bottomComposition = resolvePlyComposition(bottomPly);
+      const topSheets = style === 'printed' ? 0 : 1;
+      const totalLiners = (topComposition.liners + bottomComposition.liners) * quantity;
+      const totalSheets = (topSheets + 1) * quantity;
+      return { totalLiners, totalSheets, linersPerBox: topComposition.liners + bottomComposition.liners, sheetsPerBox: topSheets + 1, quantity };
+    }
+    if (!ply) {
       return null;
     }
     const composition = resolvePlyComposition(ply);
@@ -215,6 +294,7 @@ export class PaperBoxCalculatorComponent {
     const length = this.lengthValue();
     const breadth = this.breadthValue();
     const height = this.heightValue();
+    const mode = this.selectedMode();
     const ply = this.selectedPly();
     const gsm = this.selectedGsm();
     const quantity = this.quantityValue();
@@ -223,10 +303,13 @@ export class PaperBoxCalculatorComponent {
       length === null ||
       breadth === null ||
       height === null ||
-      !ply ||
       !gsm ||
       quantity === null
     ) {
+      return null;
+    }
+
+    if (!ply || mode !== 'master') {
       return null;
     }
 
@@ -278,10 +361,14 @@ export class PaperBoxCalculatorComponent {
 
   protected onClear(): void {
     this.form.reset({
+      mode: this.selectedMode(),
       lengthInches: '',
       breadthInches: '',
       heightInches: '',
+      style: '',
       ply: '',
+      topPly: '',
+      bottomPly: '',
       gsm: '',
       quantity: '',
       manufacturingCost: String(this.calculatorService.createDefaultManufacturingCost()),
@@ -292,6 +379,17 @@ export class PaperBoxCalculatorComponent {
     this.reportSnapshot.set(null);
     this.hasSubmitted.set(false);
     this.changeDetector.markForCheck();
+  }
+
+  protected onModeChange(mode: CalculatorMode): void {
+    this.form.controls.mode.setValue(mode);
+    this.syncModeValidators(mode);
+    this.onFieldInput();
+    if (mode === 'master') {
+      this.form.patchValue({ style: '', topPly: '', bottomPly: '', gsm: '', quantity: '' });
+    } else {
+      this.form.patchValue({ ply: '', gsm: '', quantity: '' });
+    }
   }
 
   protected onFieldInput(): void {
@@ -363,8 +461,25 @@ export class PaperBoxCalculatorComponent {
     return `${this.controlId(field)}-error`;
   }
 
-  private buildCalculationInput(): PaperBoxCalculationInput {
+  private buildCalculationInput(): PaperBoxCalculationRequest {
+    const mode = this.form.controls.mode.value;
+    if (mode === 'topBottom') {
+      return {
+        mode,
+        lengthInches: Number(this.form.controls.lengthInches.value),
+        breadthInches: Number(this.form.controls.breadthInches.value),
+        heightInches: Number(this.form.controls.heightInches.value),
+        style: this.form.controls.style.value as TopBottomStyle,
+        topPly: this.form.controls.topPly.value as PlyValue,
+        bottomPly: this.form.controls.bottomPly.value as PlyValue,
+        gsm: this.form.controls.gsm.value as GsmValue,
+        quantity: Number(this.form.controls.quantity.value),
+        manufacturingCost: Number(this.form.controls.manufacturingCost.value),
+      };
+    }
+
     return {
+      mode: 'master',
       lengthInches: Number(this.form.controls.lengthInches.value),
       breadthInches: Number(this.form.controls.breadthInches.value),
       heightInches: Number(this.form.controls.heightInches.value),
@@ -399,5 +514,29 @@ export class PaperBoxCalculatorComponent {
     }
 
     return value;
+  }
+
+  private syncModeValidators(mode: CalculatorMode): void {
+    const styleControl = this.form.controls.style;
+    const plyControl = this.form.controls.ply;
+    const topPlyControl = this.form.controls.topPly;
+    const bottomPlyControl = this.form.controls.bottomPly;
+
+    if (mode === 'master') {
+      plyControl.setValidators([Validators.required]);
+      styleControl.setValidators([]);
+      topPlyControl.setValidators([]);
+      bottomPlyControl.setValidators([]);
+    } else {
+      plyControl.setValidators([]);
+      styleControl.setValidators([Validators.required]);
+      topPlyControl.setValidators([Validators.required]);
+      bottomPlyControl.setValidators([Validators.required]);
+    }
+
+    plyControl.updateValueAndValidity({ emitEvent: false });
+    styleControl.updateValueAndValidity({ emitEvent: false });
+    topPlyControl.updateValueAndValidity({ emitEvent: false });
+    bottomPlyControl.updateValueAndValidity({ emitEvent: false });
   }
 }

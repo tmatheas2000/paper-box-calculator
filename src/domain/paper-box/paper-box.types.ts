@@ -2,6 +2,8 @@ import { GSM_VALUES, PLY_VALUES } from './paper-box.constants';
 
 export type PlyValue = (typeof PLY_VALUES)[number];
 export type GsmValue = (typeof GSM_VALUES)[number];
+export type CalculatorMode = 'master' | 'topBottom';
+export type TopBottomStyle = 'printed' | 'plain';
 
 export type BoxTypeLabel = 'Double Joint' | 'Single Joint';
 
@@ -17,11 +19,24 @@ export interface PaperBoxDimensions {
 }
 
 export interface PaperBoxCalculationInput extends PaperBoxDimensions {
+  mode: 'master';
   ply: PlyValue;
   gsm: GsmValue;
   quantity: number;
   manufacturingCost: number;
 }
+
+export interface TopBottomPaperBoxCalculationInput extends PaperBoxDimensions {
+  mode: 'topBottom';
+  style: TopBottomStyle;
+  topPly: PlyValue;
+  bottomPly: PlyValue;
+  gsm: GsmValue;
+  quantity: number;
+  manufacturingCost: number;
+}
+
+export type PaperBoxCalculationRequest = PaperBoxCalculationInput | TopBottomPaperBoxCalculationInput;
 
 export interface PaperBoxLivePreview {
   reelSizeInches: number;
@@ -36,9 +51,10 @@ export interface PaperBoxLivePreview {
 }
 
 export interface PaperBoxCalculationResult {
+  mode: CalculatorMode;
   reelSizeInches: number;
   cuttingSizeInches: number;
-  totalGsm: number;
+  totalGsm: number | string;
   totalLiners: number;
   totalSheets: number;
   weightSingleBoxKg: string;
@@ -49,4 +65,7 @@ export interface PaperBoxCalculationResult {
   boxTypeLabel: BoxTypeLabel;
   weightSingleBoxFormula: string;
   weightReelFormula: string;
+  topGsm?: number;
+  bottomGsm?: number;
+  style?: TopBottomStyle;
 }

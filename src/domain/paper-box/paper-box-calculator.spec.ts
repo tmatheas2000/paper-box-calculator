@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildLivePreview,
+  calculatePaperBoxByMode,
   calculatePaperBox,
+  calculateTopBottomPaperBox,
   computeCuttingSizeInches,
   computeReelSizeInches,
+  computeTopBottomCuttingSizeInches,
+  computeTopBottomReelSizeInches,
   isDoubleJoint,
   resolveTotalGsm,
 } from './paper-box-calculator';
@@ -12,6 +16,7 @@ import { PaperBoxCalculationInput } from './paper-box.types';
 
 describe('paper-box-calculator domain', () => {
   const validInput: PaperBoxCalculationInput = {
+    mode: 'master',
     lengthInches: 20,
     breadthInches: 12,
     heightInches: 10,
@@ -27,6 +32,11 @@ describe('paper-box-calculator domain', () => {
 
   it('test_computeCuttingSizeInches_adds_length_breadth_and_offset', () => {
     expect(computeCuttingSizeInches(30, 20)).toBe(52.5);
+  });
+
+  it('test_computeTopBottom_sizes_use_height_twice', () => {
+    expect(computeTopBottomReelSizeInches(20, 10)).toBe(41);
+    expect(computeTopBottomCuttingSizeInches(30, 10)).toBe(51);
   });
 
   it('test_isDoubleJoint_true_when_length_plus_breadth_at_threshold', () => {
@@ -91,5 +101,40 @@ describe('paper-box-calculator domain', () => {
     expect(preview?.totalGsm).toBe(720);
     expect(preview?.totalLiners).toBe(200);
     expect(preview?.jointMultiplier).toBe(2);
+  });
+
+  it('test_calculateTopBottomPaperBox_printed_returns_expected_values', () => {
+    const result = calculateTopBottomPaperBox({
+      mode: 'topBottom',
+      lengthInches: 20,
+      breadthInches: 12,
+      heightInches: 10,
+      style: 'printed',
+      topPly: '3',
+      bottomPly: '3',
+      gsm: '100',
+      quantity: 500,
+      manufacturingCost: 54,
+    });
+    expect(result.mode).toBe('topBottom');
+    expect(result.topGsm).toBe(250);
+    expect(result.bottomGsm).toBe(350);
+    expect(result.totalSheets).toBe(500);
+  });
+
+  it('test_calculatePaperBoxByMode_dispatches_topbottom', () => {
+    const result = calculatePaperBoxByMode({
+      mode: 'topBottom',
+      lengthInches: 20,
+      breadthInches: 12,
+      heightInches: 10,
+      style: 'plain',
+      topPly: '3',
+      bottomPly: '5',
+      gsm: '120',
+      quantity: 10,
+      manufacturingCost: 54,
+    });
+    expect(result.mode).toBe('topBottom');
   });
 });

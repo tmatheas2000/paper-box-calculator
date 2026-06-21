@@ -24,10 +24,14 @@ describe('PaperBoxCalculatorComponent', () => {
 
     const component = fixture.componentInstance;
     component['form'].setValue({
+      mode: 'master',
       lengthInches: '20',
       breadthInches: '12',
       heightInches: '10',
+      style: '',
       ply: '3',
+      topPly: '',
+      bottomPly: '',
       gsm: '100',
       quantity: '500',
       manufacturingCost: '54',
@@ -52,5 +56,32 @@ describe('PaperBoxCalculatorComponent', () => {
     const alert = fixture.nativeElement.querySelector('[role="alert"]');
     expect(alert).toBeTruthy();
     expect(fixture.componentInstance['calculationResult']()).toBeNull();
+  });
+
+  it('test_calculate_top_bottom_does_not_require_master_ply_field', async () => {
+    const fixture = TestBed.createComponent(PaperBoxCalculatorComponent);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component['onModeChange']('topBottom');
+    component['form'].patchValue({
+      lengthInches: '20',
+      breadthInches: '12',
+      heightInches: '10',
+      style: 'printed',
+      topPly: '3',
+      bottomPly: '5',
+      gsm: '120',
+      quantity: '100',
+      manufacturingCost: '54',
+      ply: '',
+    });
+
+    component['onCalculate']();
+    fixture.detectChanges();
+
+    const results = fixture.nativeElement.querySelector('.results');
+    expect(results).toBeTruthy();
+    expect(fixture.componentInstance['calculationResult']()?.mode).toBe('topBottom');
   });
 });

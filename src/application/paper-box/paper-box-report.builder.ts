@@ -16,16 +16,29 @@ export function buildReportSnapshot(
 
 export function buildInputRows(snapshot: PaperBoxReportSnapshot): PaperBoxReportRow[] {
   const { input } = snapshot;
-
-  return [
+  const rows: PaperBoxReportRow[] = [
+    { label: 'Mode', value: input.mode === 'master' ? 'Master Carton' : 'Top & Bottom' },
     { label: 'Length', value: `${input.lengthInches}${INCH_SYMBOL}` },
     { label: 'Breadth', value: `${input.breadthInches}${INCH_SYMBOL}` },
     { label: 'Height', value: `${input.heightInches}${INCH_SYMBOL}` },
-    { label: 'Ply', value: `${input.ply} ply` },
     { label: 'GSM', value: String(input.gsm) },
     { label: 'Quantity', value: String(input.quantity) },
     { label: 'Manufacturing cost', value: String(input.manufacturingCost) },
   ];
+
+  if (input.mode === 'master') {
+    rows.splice(4, 0, { label: 'Ply', value: `${input.ply} ply` });
+  } else {
+    rows.splice(
+      4,
+      0,
+      { label: 'Style', value: input.style },
+      { label: 'Top ply', value: `${input.topPly} ply` },
+      { label: 'Bottom ply', value: `${input.bottomPly} ply` },
+    );
+  }
+
+  return rows;
 }
 
 export function buildResultRows(snapshot: PaperBoxReportSnapshot): PaperBoxReportRow[] {

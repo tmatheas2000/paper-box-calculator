@@ -82,6 +82,25 @@
         }
 
         <fieldset class="form__group">
+          <legend>Calculator mode</legend>
+          <div class="mode-switch" role="tablist" aria-label="Calculator mode">
+            @for (option of modeOptions; track option.value) {
+              <button
+                type="button"
+                class="mode-switch__btn"
+                role="tab"
+                [attr.aria-selected]="selectedMode() === option.value"
+                [attr.aria-controls]="'mode-panel-' + option.value"
+                [class.mode-switch__btn--active]="selectedMode() === option.value"
+                (click)="onModeChange(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="form__group">
           <legend>Dimensions (inches)</legend>
           <div class="form__grid form__grid--dims">
             <div class="field">
@@ -158,27 +177,57 @@
           </div>
         </fieldset>
 
-        <fieldset class="form__group">
+        <fieldset class="form__group" [attr.id]="'mode-panel-' + selectedMode()">
           <legend>Material</legend>
           <div class="form__grid form__grid--material">
-            <div class="field">
-              <label [for]="controlId('ply')">Ply</label>
-              <select
-                [id]="controlId('ply')"
-                formControlName="ply"
-                [attr.aria-invalid]="isFieldInvalid('ply')"
-                [attr.aria-describedby]="isFieldInvalid('ply') ? errorId('ply') : null"
-                (change)="onFieldInput()"
-              >
-                <option value="">Select ply</option>
-                @for (option of plyOptions; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
+            @if (selectedMode() === 'master') {
+              <div class="field">
+                <label [for]="controlId('ply')">Ply</label>
+                <select
+                  [id]="controlId('ply')"
+                  formControlName="ply"
+                  [attr.aria-invalid]="isFieldInvalid('ply')"
+                  [attr.aria-describedby]="isFieldInvalid('ply') ? errorId('ply') : null"
+                  (change)="onFieldInput()"
+                >
+                  <option value="">Select ply</option>
+                  @for (option of plyOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+                @if (fieldError('ply'); as errorMessage) {
+                  <p [id]="errorId('ply')" class="field-error" role="alert">{{ errorMessage }}</p>
                 }
-              </select>
-              @if (fieldError('ply'); as errorMessage) {
-                <p [id]="errorId('ply')" class="field-error" role="alert">{{ errorMessage }}</p>
-              }
-            </div>
+              </div>
+            } @else {
+              <div class="field">
+                <label [for]="controlId('style')">Style</label>
+                <select [id]="controlId('style')" formControlName="style" (change)="onFieldInput()">
+                  <option value="">Select style</option>
+                  @for (style of styleOptions; track style.value) {
+                    <option [value]="style.value">{{ style.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label [for]="controlId('topPly')">Top ply</label>
+                <select [id]="controlId('topPly')" formControlName="topPly" (change)="onFieldInput()">
+                  <option value="">Select top ply</option>
+                  @for (option of plyOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label [for]="controlId('bottomPly')">Bottom ply</label>
+                <select [id]="controlId('bottomPly')" formControlName="bottomPly" (change)="onFieldInput()">
+                  <option value="">Select bottom ply</option>
+                  @for (option of plyOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+            }
 
             <div class="field">
               <label [for]="controlId('gsm')">GSM</label>
@@ -276,7 +325,9 @@
           >
             <p class="metric-card__label">Box type</p>
             <p class="metric-card__value">
-              @if (boxTypeLabel(); as label) {
+              @if (selectedMode() === 'topBottom') {
+                Top & Bottom
+              } @else if (boxTypeLabel(); as label) {
                 {{ label }}
                 <span class="metric-card__meta">× {{ jointMultiplier() }}</span>
               } @else {
@@ -428,6 +479,20 @@
                 <dt>Total GSM</dt>
                 <dd>{{ result.totalGsm }}</dd>
               </div>
+              @if (result.mode === 'topBottom') {
+                <div class="results-spec">
+                  <dt>Top GSM</dt>
+                  <dd>{{ result.topGsm }}</dd>
+                </div>
+                <div class="results-spec">
+                  <dt>Bottom GSM</dt>
+                  <dd>{{ result.bottomGsm }}</dd>
+                </div>
+                <div class="results-spec">
+                  <dt>Style</dt>
+                  <dd>{{ result.style }}</dd>
+                </div>
+              }
               <div class="results-spec">
                 <dt>Total liners</dt>
                 <dd>{{ result.totalLiners }}</dd>

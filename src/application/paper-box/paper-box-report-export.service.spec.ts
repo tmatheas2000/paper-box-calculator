@@ -13,6 +13,7 @@ describe('PaperBoxReportExportService', () => {
   let anchorClick: ReturnType<typeof vi.fn>;
 
   const input: PaperBoxCalculationInput = {
+    mode: 'master',
     lengthInches: 30,
     breadthInches: 20,
     heightInches: 10,
@@ -23,6 +24,7 @@ describe('PaperBoxReportExportService', () => {
   };
 
   const result: PaperBoxCalculationResult = {
+    mode: 'master',
     reelSizeInches: 31,
     cuttingSizeInches: 52.5,
     totalGsm: 350,
